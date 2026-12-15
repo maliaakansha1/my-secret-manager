@@ -1,0 +1,119 @@
+from django.shortcuts import render
+from copy import copy
+# Create your views here.
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.authtoken.models import Token
+from .serializers import RegisterSerializer,LoginSerializer
+from rest_framework.permissions import IsAuthenticated
+from apps.common.throttles import (
+    LoginThrottle,
+    RegisterThrottle
+)
+from apps.audit.mixins import AuditLogMixin
+
+class RegisterView(AuditLogMixin,APIView):
+    audit_resource = 'account'
+
+    audit_actions = {
+        'POST': 'USER_REGISTERED'
+    }
+    throttle_classes = [RegisterThrottle]
+    
+    authentication_classes=[]
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+
+        if serializer.is_valid():
+            user=serializer.save()
+            self.audit_actor=user
+            self.audit_resource_id=user.id
+
+            return Response({
+                "success": True,
+                "message": "User registered successfully",
+                "data": serializer.data
+            }, status=status.HTTP_201_CREATED)
+
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+class LoginView(AuditLogMixin,APIView):
+    
+    audit_resource = 'account'
+
+    audit_actions = {
+        'POST': 'USER_LOGIN'
+    }
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [LoginThrottle]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+
+        if serializer.is_valid():
+            user = serializer.validated_data['user']
+            
+            self.audit_actor=user
+            self.audit_resource_id=user.id
+
+            token, created = Token.objects.get_or_create(
+                user=user
+            )
+
+            return Response({
+                "success": True,
+                "message": "Login successful",
+                "data": {
+                    "token": token.key
+                }
+            }, status=status.HTTP_200_OK)
+
+        return Response({
+            "success": False,
+            "errors": serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+        
+class LogoutView(AuditLogMixin,APIView):
+    
+    audit_resource='account'
+    audit_actions={
+        'POST':'USER_LOGOUT'
+    }
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        self.audit_resource_id=request.user.id
+        request.auth.delete()
+
+        return Response({
+            "success": True,
+            "message": "Logout successful"
+        }, status=status.HTTP_200_OK)
+        
+class DeleteAccountView(AuditLogMixin,APIView):
+    audit_resource='account'
+    audit_actions={
+        'DELETE':'USER_ACCOUNT_DELETED'
+    }
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+
+        user = request.user
+        self.audit_actor=copy(user)
+        self.audit_resource_id=user.id
+        user.delete()
+
+        return Response({
+            "success": True,
+            "message": "Account deleted successfully"
+        }, status=status.HTTP_200_OK)
