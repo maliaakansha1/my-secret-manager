@@ -9,10 +9,35 @@ from rest_framework import status
 from .models import AuditLog
 from .serializers import AuditLogSerializer
 
-
+from drf_spectacular.utils import (
+    extend_schema,
+    OpenApiParameter
+)
 class AuditLogListView(APIView):
 
     permission_classes = [IsAdminUser]
+    @extend_schema(
+    tags=['Audit'],
+    summary='View system audit logs',
+    parameters=[
+        OpenApiParameter(
+            name='action',
+            type=str,
+            required=False
+        ),
+        OpenApiParameter(
+            name='actor_type',
+            type=str,
+            required=False
+        ),
+        OpenApiParameter(
+            name='status',
+            type=str,
+            required=False
+        )
+    ],
+    responses={200: dict, 403: dict}
+)
 
     def get(self, request):
 

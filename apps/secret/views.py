@@ -11,6 +11,7 @@ from .models import Secret,SecretVersion
 from django.shortcuts import get_object_or_404
 from .services import decrypt_secret
 from apps.audit.mixins import AuditLogMixin
+from drf_spectacular.utils import extend_schema
 class SecretListCreateView(AuditLogMixin,APIView):
     
     audit_resource = 'secret'
@@ -21,6 +22,13 @@ class SecretListCreateView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+    tags=['Secrets'],
+    summary='List all user secrets',
+    responses={200: dict},
+    operation_id='list_user_secrets'
+)
     
 
     def get(self, request):
@@ -36,6 +44,13 @@ class SecretListCreateView(AuditLogMixin,APIView):
             "count": len(serializer.data),
             "data": serializer.data
         }, status=status.HTTP_200_OK)
+        
+    @extend_schema(
+    tags=['Secrets'],
+    summary='Create an encrypted secret',
+    request=SecretSerializer,
+    responses={201: dict, 400: dict}
+)
 
     def post(self, request):
 
@@ -70,7 +85,17 @@ class SecretDetailView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAuthenticated]
-
+    
+    @extend_schema(
+    tags=['Secrets'],
+    summary='View secret details',
+    responses={
+        200: dict,
+        401: dict,
+        404: dict
+    },
+    operation_id='get_secret_details'
+)
     def get(self, request, pk):
 
         secret = get_object_or_404(
@@ -85,6 +110,12 @@ class SecretDetailView(AuditLogMixin,APIView):
             "success": True,
             "data": serializer.data
         }, status=status.HTTP_200_OK)
+    @extend_schema(
+        tags=['Secrets'],
+        summary='Update a specific secret',
+        request=SecretSerializer,
+        responses={200: dict, 400: dict, 404: dict}
+    )
     def put(self, request, pk):
 
      secret = get_object_or_404(
@@ -113,6 +144,11 @@ class SecretDetailView(AuditLogMixin,APIView):
         "errors": serializer.errors
     }, status=status.HTTP_400_BAD_REQUEST)
      
+    @extend_schema(
+        tags=['Secrets'],
+        summary='Delete a specific secret',
+        responses={200: dict, 404: dict}
+    )
     def delete(self, request, pk):
 
      secret = get_object_or_404(
@@ -137,6 +173,11 @@ class SecretRetrieveView(AuditLogMixin,APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Secrets'],
+        summary='Retrieve a specific secret',
+        responses={200: dict, 403: dict, 404: dict}
+    )
     def get(self, request, pk):
 
         secret = get_object_or_404(
@@ -182,6 +223,12 @@ class SecretVersionListView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+        tags=['Secrets'],
+        summary='List all versions of a specific secret',
+        responses={200: dict, 404: dict}
+    )
 
     def get(self, request, pk):
 
@@ -218,6 +265,11 @@ class SecretVersionRetrieveView(AuditLogMixin,APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        tags=['Secrets'],
+        summary='Retrieve a specific secret version',
+        responses={200: dict, 403: dict, 404: dict}
+    )
     def get(self, request, pk, version):
 
         secret = get_object_or_404(

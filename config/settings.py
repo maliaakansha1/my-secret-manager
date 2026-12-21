@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'apps.secret',
     'apps.applications',
     'apps.audit',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
@@ -161,6 +162,7 @@ REST_FRAMEWORK = {
         'rest_framework.throttling.AnonRateThrottle',
         'rest_framework.throttling.UserRateThrottle',
     ],
+     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 
     'DEFAULT_THROTTLE_RATES': {
         'anon': '100/hour',
@@ -203,3 +205,32 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
 
     CSRF_COOKIE_SECURE = True
+    
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'My Secret Manager API',
+
+    'DESCRIPTION': (
+        'Secure secret management system with encryption, '
+        'application permissions, secret versioning, '
+        'audit logging and security management.'
+    ),
+
+    'VERSION': '1.0.0',
+
+    'SERVE_INCLUDE_SCHEMA': False,
+
+    'SERVE_PERMISSIONS': [
+    'rest_framework.permissions.AllowAny'
+],
+
+    'SERVE_AUTHENTICATION': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication'
+    ],
+
+    'SWAGGER_UI_SETTINGS': {
+        'persistAuthorization': False,
+        'displayRequestDuration': True,
+        'filter': True,
+    },
+}

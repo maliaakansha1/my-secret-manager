@@ -15,6 +15,12 @@ from apps.audit.mixins import AuditLogMixin
 from apps.secret.models import Secret
 from apps.secret.services import decrypt_secret
 from apps.common.throttles import ApplicationThrottle
+from drf_spectacular.utils import (
+    extend_schema,
+    inline_serializer
+)
+
+from rest_framework import serializers
 
 class ApplicationListCreateView(AuditLogMixin,APIView):
     
@@ -26,7 +32,13 @@ class ApplicationListCreateView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAdminUser]
-
+    
+    @extend_schema(
+        tags=['Applications'],
+        summary='List or create applications',
+        request=ApplicationSerializer,
+        responses={200: dict, 201: dict, 400: dict}
+    )
     def post(self, request):
 
         serializer = ApplicationSerializer(data=request.data)
@@ -55,7 +67,12 @@ class ApplicationListCreateView(AuditLogMixin,APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
-
+        
+    @extend_schema(
+        tags=['Applications'],
+        summary='List applications',
+        responses={200: dict}
+    )
     def get(self, request):
 
         applications = Application.objects.all().order_by(
@@ -84,6 +101,12 @@ class ApplicationPermissionView(AuditLogMixin,APIView):
 
     permission_classes = [IsAdminUser]
 
+    @extend_schema(
+        tags=['Applications'],
+        summary='Grant permission to an application',
+        request=ApplicationPermissionSerializer,
+        responses={201: dict, 400: dict}
+    )
     def post(self, request):
 
         serializer = ApplicationPermissionSerializer(
@@ -108,7 +131,11 @@ class ApplicationPermissionView(AuditLogMixin,APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
-
+    @extend_schema(
+        tags=['Applications'],
+        summary='List application permissions',
+        responses={200: dict}
+    )
     def get(self, request):
 
         permissions = ApplicationPermission.objects.all()
@@ -134,7 +161,11 @@ class ApplicationPermissionDeleteView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAdminUser]
-
+    @extend_schema(
+        tags=['Applications'],
+        summary='Delete an application permission',
+        responses={200: dict, 404: dict}
+    )
     def delete(self, request, pk):
 
         permission = get_object_or_404(
@@ -162,7 +193,12 @@ class ApplicationSecretRetrieveView(AuditLogMixin,APIView):
     authentication_classes = [ApplicationAuthentication]
 
     permission_classes = [HasSecretAccess]
-
+    
+    @extend_schema(
+        tags=['Applications'],
+        summary='Retrieve a specific secret',
+        responses={200: dict, 403: dict, 404: dict}
+    )
     def get(self, request, pk):
 
         secret = get_object_or_404(Secret, id=pk)
@@ -209,7 +245,18 @@ class ApplicationRotateSecretView(
     audit_actions = {
         'POST': 'APPLICATION_SECRET_ROTATED'
     }
-
+    @extend_schema(
+    tags=['Applications'],
+    summary='Rotate application client secret',
+    request=None,
+    responses={
+        200: dict,
+        401: dict,
+        403: dict,
+        404: dict
+    },
+    operation_id='rotate_application_secret'
+)
     def post(self, request, pk):
 
         application = get_object_or_404(
@@ -250,6 +297,22 @@ class ApplicationStatusView(AuditLogMixin, APIView):
     audit_actions = {
         'PATCH': 'APPLICATION_STATUS_UPDATED'
     }
+    @extend_schema(
+    tags=['Applications'],
+    summary='Activate or deactivate application',
+    request=inline_serializer(
+        name='ApplicationStatusRequest',
+        fields={
+            'is_active': serializers.BooleanField()
+        }
+    ),
+    responses={
+        200: dict,
+        400: dict,
+        403: dict,
+        404: dict
+    }
+)
 
     def patch(self, request, pk):
 

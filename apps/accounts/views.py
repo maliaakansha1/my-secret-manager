@@ -13,6 +13,7 @@ from apps.common.throttles import (
     RegisterThrottle
 )
 from apps.audit.mixins import AuditLogMixin
+from drf_spectacular.utils import extend_schema
 
 class RegisterView(AuditLogMixin,APIView):
     audit_resource = 'account'
@@ -24,6 +25,13 @@ class RegisterView(AuditLogMixin,APIView):
     
     authentication_classes=[]
     permission_classes = [AllowAny]
+    
+    @extend_schema(
+    tags=['Accounts'],
+    summary='Register a new user',
+    request=RegisterSerializer,
+    responses={201: dict, 400: dict}
+)
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -54,6 +62,13 @@ class LoginView(AuditLogMixin,APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
     throttle_classes = [LoginThrottle]
+    
+    @extend_schema(
+    tags=['Accounts'],
+    summary='Login and generate authentication token',
+    request=LoginSerializer,
+    responses={200: dict, 400: dict}
+)
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -88,6 +103,13 @@ class LogoutView(AuditLogMixin,APIView):
         'POST':'USER_LOGOUT'
     }
     permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+    tags=['Accounts'],
+    summary='Logout and invalidate token',
+    request=None,
+    responses={200: dict, 401: dict}
+)
 
     def post(self, request):
         self.audit_resource_id=request.user.id
@@ -105,6 +127,16 @@ class DeleteAccountView(AuditLogMixin,APIView):
     }
 
     permission_classes = [IsAuthenticated]
+    @extend_schema(
+    tags=['Accounts'],
+    summary='Delete user account',
+    request=None,
+    responses={
+        200: dict,
+        401: dict
+    },
+    operation_id='delete_user_account'
+)
 
     def delete(self, request):
 
