@@ -1,11 +1,14 @@
 # My Secret Manager
 
-A secure backend secret management system built using Django and Django REST Framework. It enables users to securely store, manage and retrieve sensitive information such as passwords, API keys and database credentials.
+My Secret Manager is a React and Django application for managing passwords, API keys and database credentials. Users manage personal secrets in a browser. Administrators register applications and grant them access to individual secrets through a REST API.
 
 The system provides encrypted storage, role-based access control, application-level permissions, secret versioning, audit logging and credential rotation through REST APIs.
 
 ## Features
 
+- Personal dashboard with upcoming expirations, environment breakdown and recent changes
+- Admin dashboard with application status, seven-day retrieval activity and recent audit events
+- Search, environment filters, masked values and on-demand reveal and copy
 - User registration, login and logout
 - Token-based authentication
 - Secret creation, retrieval, modification and deletion
@@ -26,6 +29,8 @@ The system provides encrypted storage, role-based access control, application-le
 
 | Technology | Purpose |
 |---|---|
+| React 19 and Vite | Browser interface, development proxy and production build |
+| Playwright | Browser workflow tests |
 | Python | Backend programming language |
 | Django | Backend framework |
 | Django REST Framework | REST API development |
@@ -41,13 +46,13 @@ The system provides encrypted storage, role-based access control, application-le
 
 ## System Architecture
 
-The project follows a modular, layered backend architecture.
+During development, Vite forwards browser requests under `/api/v1/` to Django. External applications call Django directly.
 
 ```text
-User / Administrator / External Application
-                     |
-                     v
-                 REST APIs
+User / Administrator → React UI
+                         |
+                         v
+External Application → REST APIs
                      |
                      v
         Authentication and Permissions
@@ -71,10 +76,19 @@ Audit logging records API activities, while throttling and security middleware p
 ## Project Structure
 
 ```text
-secret-manager/
+my-secret-manager/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── styles/
+│   ├── tests/
+│   ├── package.json
+│   └── vite.config.js
 ├── apps/
 │   ├── accounts/
-│   ├── secrets/
+│   ├── secret/
 │   │   └── management/
 │   │       └── commands/
 │   │           └── rotate_encryption_key.py
@@ -116,6 +130,8 @@ The system supports three types of actors.
 
 ### Administrator
 
+- Uses the same sign-in page as a normal user. Django staff accounts see the admin dashboard.
+- Sees only personal secrets in **My secrets**. Staff can grant an application access to another user's secret by ID without owner approval.
 - Registers external applications.
 - Grants and revokes application permissions.
 - Rotates application credentials.
@@ -279,13 +295,19 @@ The system records actor information, actions, resource identifiers, response st
 
 ### Prerequisites
 
-- Python
-- PostgreSQL
+- Python 3.12 or newer compatible with Django 6
+- PostgreSQL 17
+- Node.js 24 and npm
 - Git
 
 ### 1. Clone the repository
 
-Clone this repository using its GitHub URL and navigate to the project directory.
+Run these commands in PowerShell for a fresh checkout.
+
+```powershell
+git clone https://github.com/maliaakansha1/my-secret-manager.git
+Set-Location my-secret-manager
+```
 
 ### 2. Create a virtual environment
 
@@ -355,15 +377,27 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 8. Run the development server
+### 8. Start Django in the first terminal
 
 ```powershell
 python manage.py runserver
 ```
 
-The backend will be available at:
+Leave Django running at `http://127.0.0.1:8000`.
 
-`http://127.0.0.1:8000/`
+### 9. Start React in a second terminal
+
+From the repository root, install the locked dependencies and start Vite.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open the address printed by Vite, usually [http://localhost:5173](http://localhost:5173). Register a personal account or sign in with the administrator account from step 7. Refreshing the page clears the in-memory token and requires another sign-in.
+
+For later runs, start both servers and repeat `npm ci` only when dependencies change. See the [frontend guide](frontend/README.md) for proxy configuration and browser test options.
 
 ## API Documentation
 
@@ -405,7 +439,16 @@ Run existing automated tests using:
 python manage.py test
 ```
 
-Comprehensive automated unit and integration testing is planned as the final development phase.
+### React build and browser workflow
+
+From the repository root, run the following with Chrome installed.
+
+```powershell
+Set-Location frontend
+npm test
+```
+
+This builds the frontend and runs Playwright against Django's test client using an in-memory SQLite database. The workflow covers both dashboards, version history, application access and revocation, credential rotation and audit logs. It does not verify a live PostgreSQL deployment. Use `npm run build` for the production bundle alone.
 
 
 
