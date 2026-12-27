@@ -38,9 +38,7 @@ export function Brand() {
         <path d="M26 3 48 16V40L26 53 4 40V16Z M14 23V35L26 42 38 35V21L26 14 18 19 26 27" />
         <circle cx="26" cy="28" r="3" />
       </svg>
-      Secret
-      <br />
-      Manager
+      Secret Manager
     </div>
   );
 }

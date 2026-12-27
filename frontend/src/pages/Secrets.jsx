@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  X,
+  Database,
+  KeyRound,
+  Lock,
+  Box,
+  Layers,
+} from "lucide-react";
 import {
   Badge,
   Name,
@@ -14,6 +23,13 @@ import {
 import { expiry, inputDate, days } from "../services/expiry";
 
 export const environments = ["production", "testing", "development"];
+const categories = [
+  ["", Layers],
+  ["database", Database],
+  ["api_key", KeyRound],
+  ["password", Lock],
+  ["other", Box],
+];
 export function Expiry({ item }) {
   const n = days(item);
   if (!item.expires_at) return "Never";
@@ -31,11 +47,22 @@ export function Expiry({ item }) {
 }
 export default function Secrets({ secrets, api, refresh, create }) {
   const [env, setEnv] = useState("");
+  const [category, setCategory] = useState("");
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 1080px)").matches,
+  );
+  useEffect(() => {
+    const media = matchMedia("(min-width: 1080px)");
+    const update = () => setWide(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const [query, setQuery] = useState("");
   const [item, setItem] = useState(null);
   const [panel, setPanel] = useState(create ? "new" : "");
   const list = secrets.filter(
     (s) =>
+      (!category || s.category === category) &&
       (!env || s.environment === env) &&
       [s.name, s.description, s.category, "#" + s.id]
         .join(" ")
@@ -43,6 +70,10 @@ export default function Secrets({ secrets, api, refresh, create }) {
         .includes(query.toLowerCase()),
   );
   const path = item ? "secrets/" + item.id + "/" : "secrets/";
+  const inline = wide && panel === "details";
+  const details = panel === "details" && (
+    <Details key={item.id} {...{ api, item, path, setPanel, refresh }} />
+  );
   async function save(data) {
     data.expires_at = data.expires_at
       ? new Date(data.expires_at).toISOString()
@@ -51,70 +82,120 @@ export default function Secrets({ secrets, api, refresh, create }) {
     refresh();
   }
   return (
-    <>
-      <header>
-        <h1>My secrets</h1>
-        <button
-          className="primary"
-          onClick={() => {
-            setItem(null);
-            setPanel("new");
-          }}
-        >
-          <Plus />
-          New secret
-        </button>
-      </header>
-      <div className="tabs">
-        {["", ...environments].map((v) => (
-          <button key={v} aria-pressed={env === v} onClick={() => setEnv(v)}>
-            {v ? title(v) : "All environments"}
+    <div className={inline ? "vault-layout split" : "vault-layout"}>
+      <div className="rail" role="group" aria-label="Filter by category">
+        {categories.map(([key, Icon]) => {
+          const label = key ? title(key) : "All categories";
+          return (
+            <button
+              key={key}
+              title={label}
+              aria-label={label}
+              aria-pressed={category === key}
+              onClick={() => {
+                setCategory(key);
+                setPanel("");
+              }}
+            >
+              <Icon />
+            </button>
+          );
+        })}
+      </div>
+      <div className="vault-list">
+        <header>
+          <div>
+            <h1>My secrets</h1>
+            <p>Your personal vault for application secrets.</p>
+          </div>
+          <button
+            className="primary"
+            onClick={() => {
+              setItem(null);
+              setPanel("new");
+            }}
+          >
+            <Plus />
+            New secret
           </button>
-        ))}
-      </div>
-      <Filter
-        placeholder="Search secrets by name, category or ID"
-        value={query}
-        onChange={setQuery}
-      />
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Environment</th>
-              <th>Expiry</th>
-              <th>Version</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((s) => (
-              <tr
-                key={s.id}
-                onClick={() => {
-                  setItem(s);
-                  setPanel("details");
-                }}
-              >
-                <td>
-                  <button className="plain">
-                    <Name item={s} />
-                  </button>
-                </td>
-                <td>
-                  <Badge value={s.environment} />
-                </td>
-                <td>
-                  <Expiry item={s} />
-                </td>
-                <td>v{s.current_version}</td>
+        </header>
+        <div className="tabs">
+          {["", ...environments].map((v) => (
+            <button
+              key={v}
+              aria-pressed={env === v}
+              onClick={() => {
+                setEnv(v);
+                setPanel("");
+              }}
+            >
+              {v ? title(v) : "All environments"}
+            </button>
+          ))}
+        </div>
+        <Filter
+          placeholder="Search secrets by name, category or ID"
+          value={query}
+          onChange={(v) => {
+            setQuery(v);
+            setPanel("");
+          }}
+        />
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Environment</th>
+                <th>Expiry</th>
+                <th>Version</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {list.map((s) => (
+                <tr
+                  key={s.id}
+                  className={inline && item.id === s.id ? "selected" : ""}
+                  onClick={() => {
+                    setItem(s);
+                    setPanel("details");
+                  }}
+                >
+                  <td>
+                    <button className="plain">
+                      <Name item={s} />
+                    </button>
+                  </td>
+                  <td>
+                    <Badge value={s.environment} />
+                  </td>
+                  <td>
+                    <Expiry item={s} />
+                  </td>
+                  <td>v{s.current_version}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!list.length && <p>No secrets to show.</p>}
       </div>
-      {!list.length && <p>No secrets to show.</p>}
-      {panel && (
+      {inline && (
+        <article className="inspector">
+          <header>
+            <h2>{item.name}</h2>
+            <button
+              className="icon"
+              aria-label="Close"
+              onClick={() => setPanel("")}
+            >
+              <X />
+            </button>
+          </header>
+          {details}
+        </article>
+      )}
+      {panel && !inline && (
         <Drawer
           title={
             panel === "details"
@@ -126,7 +207,7 @@ export default function Secrets({ secrets, api, refresh, create }) {
           close={() => setPanel("")}
         >
           {panel === "details" ? (
-            <Details {...{ api, item, path, setPanel, refresh }} />
+            details
           ) : (
             <Form submit={save} label={item ? "Update secret" : "Save secret"}>
               <label>
@@ -145,7 +226,10 @@ export default function Secrets({ secrets, api, refresh, create }) {
               />
               <label>
                 Category
-                <select name="category" defaultValue={item?.category}>
+                <select
+                  name="category"
+                  defaultValue={item?.category || category || "database"}
+                >
                   {["database", "api_key", "password", "other"].map((v) => (
                     <option key={v} value={v}>
                       {title(v)}
@@ -182,7 +266,7 @@ export default function Secrets({ secrets, api, refresh, create }) {
           )}
         </Drawer>
       )}
-    </>
+    </div>
   );
 }
 function Details({ api, item, path, setPanel, refresh }) {
@@ -197,7 +281,8 @@ function Details({ api, item, path, setPanel, refresh }) {
   const current = version === item.current_version;
   return (
     <>
-      <Badge value={item.environment} /> · Secret #{item.id}
+      <Badge value={item.environment} /> · {title(item.category)} · Secret #
+      {item.id}
       <p>{item.description}</p>
       <h3>Secret value · v{version}</h3>
       {item.is_expired ? (
@@ -216,6 +301,16 @@ function Details({ api, item, path, setPanel, refresh }) {
           }
         />
       )}
+      <dl>
+        <dt>Updated</dt>
+        <dd>{date(item.updated_at)}</dd>
+        <dt>Created</dt>
+        <dd>{date(item.created_at)}</dd>
+        <dt>Expiry</dt>
+        <dd>
+          <Expiry item={item} />
+        </dd>
+      </dl>
       <button className="primary wide" onClick={() => setPanel("edit")}>
         Update secret
       </button>

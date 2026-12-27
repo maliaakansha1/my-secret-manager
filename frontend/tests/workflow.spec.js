@@ -35,6 +35,10 @@ test("user vault and administrator access management", async ({ page }) => {
   await expect(row).toContainText("DB_PASSWORD");
   const id = (await row.innerText()).match(/#(\d+)/)[1];
   await row.click();
+  await expect(page.locator(".inspector")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 810 });
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
   await click("Reveal");
   await expect(page.getByLabel("Secret value")).toHaveValue("First-test");
   await click("Update secret");
