@@ -63,6 +63,13 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/accounts/logout/:
     post:
       operationId: v1_accounts_logout_create
@@ -560,6 +567,52 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+    patch:
+      operationId: v1_secrets_partial_update
+      summary: Partially update a secret
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Secrets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSecret'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSecret'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSecret'
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
     delete:
       operationId: v1_secrets_destroy
       summary: Delete a specific secret
@@ -802,6 +855,42 @@ components:
       properties:
         is_active:
           type: boolean
+    PatchedSecret:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        environment:
+          $ref: '#/components/schemas/EnvironmentEnum'
+        value:
+          type: string
+          writeOnly: true
+        current_version:
+          type: integer
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_expired:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     Register:
       type: object
       properties:

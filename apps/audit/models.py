@@ -1,33 +1,23 @@
 from django.db import models
 
-# Create your models here.
-from django.db import models
-
 
 class AuditLog(models.Model):
-
     ACTOR_CHOICES = [
         ('user', 'User'),
         ('admin', 'Administrator'),
         ('application', 'Application'),
-        ('anonymous', 'Anonymous')
+        ('anonymous', 'Anonymous'),
     ]
 
     STATUS_CHOICES = [
         ('success', 'Success'),
         ('failed', 'Failed'),
-        ('denied', 'Denied')
+        ('denied', 'Denied'),
     ]
 
-    actor_type = models.CharField(
-        max_length=20,
-        choices=ACTOR_CHOICES
-    )
+    actor_type = models.CharField(max_length=20, choices=ACTOR_CHOICES)
 
-    actor_id = models.PositiveBigIntegerField(
-        null=True,
-        blank=True
-    )
+    actor_id = models.PositiveBigIntegerField(null=True, blank=True)
 
     actor_name = models.CharField(max_length=150)
 
@@ -35,15 +25,9 @@ class AuditLog(models.Model):
 
     resource_type = models.CharField(max_length=50)
 
-    resource_id = models.PositiveBigIntegerField(
-        null=True,
-        blank=True
-    )
+    resource_id = models.PositiveBigIntegerField(null=True, blank=True)
 
-    status = models.CharField(
-        max_length=20,
-        choices=STATUS_CHOICES
-    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
 
     status_code = models.PositiveIntegerField()
 

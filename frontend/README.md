@@ -22,7 +22,7 @@ Open the URL printed by Vite. Set the DJANGO_URL environment variable before sta
 
 - Sign in with a Django staff account for administration or register a personal account. Django enforces access. The login endpoint only returns a token, so the UI requests a filtered admin-only audit list to distinguish staff from users. An HTTP 403 there is expected for normal users.
 - Tokens live in page memory. Reloading clears the browser session. Explicit sign-out calls Django logout, which revokes the account token.
-- My secrets always shows the current account's own secrets. Updates require a replacement value because the server expects a full PUT. Expiration times use the browser's local time and the backend's Asia/Kolkata response format.
+- My secrets shows the current account's own secrets. Edits use PATCH. Leave the replacement value blank to keep the current value and version. Expiration times use the browser's local time and the backend's Asia/Kolkata response format.
 - Application credentials appear once. External clients retrieve secrets through Django with X-Client-ID and X-Client-Secret after an administrator grants a secret ID. There is no pending request workflow in the current API.
 - Audit filters and recent statistics use up to 100 events returned by Django.
 

@@ -75,10 +75,15 @@ export default function Secrets({ secrets, api, refresh, create }) {
     <Details key={item.id} {...{ api, item, path, setPanel, refresh }} />
   );
   async function save(data) {
-    data.expires_at = data.expires_at
-      ? new Date(data.expires_at).toISOString()
-      : null;
-    await api(path, item ? "PUT" : "POST", data);
+    if (item && data.value === "") delete data.value;
+    if (item && data.expires_at === inputDate(item.expires_at)) {
+      delete data.expires_at;
+    } else {
+      data.expires_at = data.expires_at
+        ? new Date(data.expires_at).toISOString()
+        : null;
+    }
+    await api(path, item ? "PATCH" : "POST", data);
     refresh();
   }
   return (
@@ -221,7 +226,8 @@ export default function Secrets({ secrets, api, refresh, create }) {
               </label>
               <Password
                 name="value"
-                label={item ? "Replacement value" : "Value"}
+                label={item ? "Replacement value (optional)" : "Value"}
+                required={!item}
                 autoComplete="new-password"
               />
               <label>

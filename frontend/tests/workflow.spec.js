@@ -39,6 +39,12 @@ test("user vault and administrator access management", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 810 });
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
+  await click("Update secret");
+  await fill("name", "DB_PASSWORD_RENAMED");
+  await click("Update secret");
+  await expect(row).toContainText("DB_PASSWORD_RENAMED");
+  await expect(row).toContainText("v1");
+  await row.click();
   await click("Reveal");
   await expect(page.getByLabel("Secret value")).toHaveValue("First-test");
   await click("Update secret");

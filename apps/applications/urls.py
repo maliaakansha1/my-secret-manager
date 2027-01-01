@@ -2,48 +2,36 @@ from django.urls import path
 
 from .views import (
     ApplicationListCreateView,
-    ApplicationPermissionView,
     ApplicationPermissionDeleteView,
-    ApplicationSecretRetrieveView,
+    ApplicationPermissionView,
     ApplicationRotateSecretView,
-    ApplicationStatusView
+    ApplicationSecretRetrieveView,
+    ApplicationStatusView,
 )
 
-
 urlpatterns = [
-
-    path(
-        '',
-        ApplicationListCreateView.as_view(),
-        name='application-list-create'
-    ),
-
+    path('', ApplicationListCreateView.as_view(), name='application-list-create'),
     path(
         'permissions/',
         ApplicationPermissionView.as_view(),
-        name='application-permissions'
+        name='application-permissions',
     ),
-
     path(
         'permissions/<int:pk>/',
         ApplicationPermissionDeleteView.as_view(),
-        name='permission-delete'
+        name='permission-delete',
     ),
-
     path(
         'secrets/<int:pk>/retrieve/',
         ApplicationSecretRetrieveView.as_view(),
-        name='application-secret-retrieve'
+        name='application-secret-retrieve',
     ),
-    
     path(
-    '<int:pk>/rotate-secret/',
-    ApplicationRotateSecretView.as_view(),
-    name='application-rotate-secret'
-),
+        '<int:pk>/rotate-secret/',
+        ApplicationRotateSecretView.as_view(),
+        name='application-rotate-secret',
+    ),
     path(
-    '<int:pk>/status/',
-    ApplicationStatusView.as_view(),
-    name='application-status'
-),
+        '<int:pk>/status/', ApplicationStatusView.as_view(), name='application-status'
+    ),
 ]

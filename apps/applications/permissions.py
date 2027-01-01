@@ -4,7 +4,6 @@ from .models import Application, ApplicationPermission
 
 
 class HasSecretAccess(BasePermission):
-
     message = "Application does not have permission to access this secret"
 
     def has_permission(self, request, view):
@@ -15,6 +14,5 @@ class HasSecretAccess(BasePermission):
         secret_id = view.kwargs.get('pk')
 
         return ApplicationPermission.objects.filter(
-            application=request.user,
-            secret_id=secret_id
+            application=request.user, secret_id=secret_id
         ).exists()

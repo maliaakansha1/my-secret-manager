@@ -5,26 +5,18 @@ from .services import authenticate_application
 
 
 class ApplicationAuthentication(BaseAuthentication):
-
     def authenticate(self, request):
 
         client_id = request.headers.get('X-Client-ID')
         client_secret = request.headers.get('X-Client-Secret')
 
         if not client_id or not client_secret:
-            raise AuthenticationFailed(
-                "Application credentials are required"
-            )
+            raise AuthenticationFailed("Application credentials are required")
 
-        application = authenticate_application(
-            client_id,
-            client_secret
-        )
+        application = authenticate_application(client_id, client_secret)
 
         if application is None:
-            raise AuthenticationFailed(
-                "Invalid application credentials"
-            )
+            raise AuthenticationFailed("Invalid application credentials")
 
         return (application, None)
 

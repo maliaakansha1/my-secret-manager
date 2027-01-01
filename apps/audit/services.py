@@ -1,32 +1,22 @@
-from .models import AuditLog
 from apps.applications.models import Application
 
+from .models import AuditLog
 
-def create_audit_log(
-    actor,
-    action,
-    resource_type,
-    resource_id,
-    status_code
-):
+
+def create_audit_log(actor, action, resource_type, resource_id, status_code):
 
     if isinstance(actor, Application):
-
         actor_type = 'application'
         actor_id = actor.id
         actor_name = actor.name
 
     elif getattr(actor, 'is_authenticated', False):
-
-        actor_type = (
-            'admin' if actor.is_staff else 'user'
-        )
+        actor_type = 'admin' if actor.is_staff else 'user'
 
         actor_id = actor.id
         actor_name = actor.username
 
     else:
-
         actor_type = 'anonymous'
         actor_id = None
         actor_name = 'Anonymous'
@@ -48,5 +38,5 @@ def create_audit_log(
         resource_type=resource_type,
         resource_id=resource_id,
         status=log_status,
-        status_code=status_code
+        status_code=status_code,
     )

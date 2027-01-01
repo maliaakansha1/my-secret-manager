@@ -1,9 +1,9 @@
 from rest_framework import serializers
-from .models import Application,ApplicationPermission
+
+from .models import Application, ApplicationPermission
 
 
 class ApplicationSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Application
 
@@ -15,7 +15,7 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'is_active',
             'created_by',
             'created_at',
-            'updated_at'
+            'updated_at',
         ]
 
         read_only_fields = [
@@ -24,20 +24,14 @@ class ApplicationSerializer(serializers.ModelSerializer):
             'is_active',
             'created_by',
             'created_at',
-            'updated_at'
+            'updated_at',
         ]
-        
+
+
 class ApplicationPermissionSerializer(serializers.ModelSerializer):
+    application_name = serializers.CharField(source='application.name', read_only=True)
 
-    application_name = serializers.CharField(
-        source='application.name',
-        read_only=True
-    )
-
-    secret_name = serializers.CharField(
-        source='secret.name',
-        read_only=True
-    )
+    secret_name = serializers.CharField(source='secret.name', read_only=True)
 
     class Meta:
         model = ApplicationPermission
@@ -49,11 +43,7 @@ class ApplicationPermissionSerializer(serializers.ModelSerializer):
             'secret',
             'secret_name',
             'granted_by',
-            'created_at'
+            'created_at',
         ]
 
-        read_only_fields = [
-            'id',
-            'granted_by',
-            'created_at'
-        ]
+        read_only_fields = ['id', 'granted_by', 'created_at']

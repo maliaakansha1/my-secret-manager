@@ -156,6 +156,7 @@ Base URL: `http://127.0.0.1:8000`
 | POST | `/api/v1/accounts/register/` | Register user |
 | POST | `/api/v1/accounts/login/` | Authenticate user |
 | POST | `/api/v1/accounts/logout/` | Invalidate authentication token |
+| DELETE | `/api/v1/accounts/delete/` | Delete the authenticated account |
 
 ### Secret Management APIs
 
@@ -165,6 +166,7 @@ Base URL: `http://127.0.0.1:8000`
 | POST | `/api/v1/secrets/` | Create encrypted secret |
 | GET | `/api/v1/secrets/{id}/` | Retrieve secret metadata |
 | PUT | `/api/v1/secrets/{id}/` | Update secret |
+| PATCH | `/api/v1/secrets/{id}/` | Update selected fields |
 | DELETE | `/api/v1/secrets/{id}/` | Delete secret |
 | GET | `/api/v1/secrets/{id}/retrieve/` | Retrieve decrypted value |
 | GET | `/api/v1/secrets/{id}/versions/` | List secret versions |
@@ -191,7 +193,7 @@ Application management operations require administrator access. Application secr
 |---|---|---|
 | GET | `/api/v1/audit/` | Retrieve audit logs |
 
-Supported audit filters include `action`, `actor_type` and `status`.
+Staff can read the latest 100 matches. The count includes all matches. Supported audit filters include `action`, `actor_type` and `status`.
 
 ## Authentication
 
@@ -203,7 +205,9 @@ The system uses Django REST Framework token authentication.
 Authorization: Token <authentication_token>
 ```
 
-Tokens are generated during login and invalidated during logout.
+Tokens expire 24 hours after issuance by default. Set `TOKEN_EXPIRY_HOURS` to a positive integer to change the lifetime. Login reuses a valid token and replaces an expired one. Logout revokes the token. The frontend returns to sign-in on the next authenticated request that receives HTTP 401.
+
+Owners can send `PATCH /api/v1/secrets/{id}/` with just the fields to change. Only a changed `value` creates a version.
 
 ### Application Authentication
 
@@ -236,14 +240,43 @@ System checks secret expiration
 Permitted secret is decrypted and returned
 ```
 
+### External application example
+
+As staff, register the service with `POST /api/v1/applications/` and a JSON body such as `{"name": "reporting"}`. Save the returned client credentials securely. Grant access with `POST /api/v1/applications/permissions/` using the numeric IDs, for example `{"application": 2, "secret": 10}`. Use the **secret ID** in the retrieval URL.
+
+This server-side Node.js example assumes a trusted HTTPS deployment. Replace the example hostname. Supply the two variables to the calling service at runtime and keep them out of the React bundle.
+
+```js
+async function readSecret() {
+  const response = await fetch(
+    "https://vault.example.org/api/v1/applications/secrets/10/retrieve/",
+    {
+      redirect: "error",
+      headers: {
+        "X-Client-ID": process.env.VAULT_CLIENT_ID,
+        "X-Client-Secret": process.env.VAULT_CLIENT_SECRET,
+      },
+    },
+  );
+  if (!response.ok) throw new Error(`Vault request failed (${response.status})`);
+  return (await response.json()).data.value;
+}
+```
+
+Handle the returned value in memory and avoid logging responses. Invalid credentials or an inactive application yield 401. Missing permission or an expired secret yields 403. Revoking a grant prevents future reads but cannot recall copies already retrieved.
+
+### Secret Zero
+
+The caller needs an initial credential before it can retrieve anything. This service cannot bootstrap its own client secret. Provision it separately through a protected deployment secret store, restrict access to the workload and replace it immediately after rotation. The Django service also needs its Fernet key from a trusted source outside the database. Keep a protected backup of that key.
+
 ## Database Design
 
 | Table | Purpose |
 |---|---|
 | auth_user | User and administrator accounts |
 | authtoken_token | Authentication tokens |
-| secrets_secret | Encrypted secrets and metadata |
-| secrets_secretversion | Historical encrypted values |
+| secret_secret | Encrypted secrets and metadata |
+| secret_secretversion | Historical encrypted values |
 | applications_application | Registered applications |
 | applications_applicationpermission | Application-secret access mapping |
 | audit_auditlog | Security and activity records |
@@ -252,7 +285,7 @@ Permitted secret is decrypted and returned
 
 ### Encryption
 
-Sensitive secret values are encrypted using Fernet before being stored in PostgreSQL. Decryption is performed only during authorized retrieval.
+Sensitive secret values are encrypted using Fernet before being stored in PostgreSQL. The server also decrypts the current value to detect changes during updates. Names, descriptions and other metadata are readable in the database. Keep sensitive content in the value field.
 
 ### Access Control
 
@@ -276,7 +309,7 @@ Expired secrets cannot be retrieved until their expiration configuration is appr
 
 ### Rate Limiting
 
-API throttling limits request frequency and helps reduce excessive API usage and repeated login attempts.
+Login and registration each allow 5 requests per minute per IP. Application retrieval allows 60 per minute per application. Default DRF limits are 100 per hour for anonymous requests and 1,000 per hour for users. Views with custom throttle classes use their own limits.
 
 ### Audit Logging
 
@@ -324,14 +357,14 @@ pip install -r requirements.txt
 
 ### 4. Configure PostgreSQL
 
-Create a PostgreSQL database named `secret_manager_db`.
+Create a PostgreSQL database named `secret_manager_db` owned by a dedicated local role. Use that role for migrations. The test runner also needs permission to create a separate database.
 
 ### 5. Configure environment variables
 
 Copy the example environment file.
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Configure the following variables using local development values.
@@ -340,9 +373,10 @@ Configure the following variables using local development values.
 SECRET_KEY=<django_secret_key>
 DEBUG=True
 ALLOWED_HOSTS=localhost,127.0.0.1
+TOKEN_EXPIRY_HOURS=24
 
 DB_NAME=secret_manager_db
-DB_USER=postgres
+DB_USER=<local_role>
 DB_PASSWORD=<database_password>
 DB_HOST=localhost
 DB_PORT=5432
@@ -408,36 +442,34 @@ For later runs, start both servers and repeat `npm ci` only when dependencies ch
 | ReDoc | `http://127.0.0.1:8000/api/redoc/` |
 | OpenAPI Schema | `http://127.0.0.1:8000/api/schema/` |
 
-Log in to the Django admin panel before accessing the API documentation.
+Swagger, ReDoc and the schema require an active staff account. Sign in through Django admin in the same browser or send a valid staff token in the Authorization header.
+
+**Trust limitation.** Staff can grant an application access to any user's secret without the owner's approval. A staff member who controls that application's credentials can therefore retrieve the secret. Restrict staff access to trusted administrators and review permission grants in the audit log.
 
 Generate and validate the OpenAPI schema:
 
 ```powershell
-python manage.py spectacular --file schema.yaml --validate
+python manage.py spectacular --file schema.yaml --validate --fail-on-warn
 ```
 
 ## Testing
 
-The REST APIs are manually tested using Postman and Swagger UI. Database records can be inspected using DBeaver.
-
-Testing covers:
-
-- User authentication
-- Secret CRUD operations
-- Encryption and decryption
-- Application authentication
-- Permission enforcement
-- Secret versioning
-- Expiration validation
-- Credential rotation
-- Rate limiting
-- Audit logging
-
-Run existing automated tests using:
+From the repository root with the virtual environment active, run the following checks.
 
 ```powershell
-python manage.py test
+python -m pip check
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --check
+python manage.py test -v 2
 ```
+
+Django discovers tests under `apps/` and creates a temporary PostgreSQL database named `test_<DB_NAME>`. Use a development configuration with a unique test database name. Decline any prompt to overwrite an existing database. Resolve PostgreSQL connection or creation errors before rerunning. Django removes the temporary database after a normal run.
+
+- Accounts cover registration, login errors, logout, expiration and renewal, login and registration throttling, and staff documentation access.
+- Secrets cover CRUD, partial updates, encryption, owner isolation, history and expiry.
+- Applications cover registration, authentication, permission changes, inactive clients, expired secrets and credential rotation.
+- Audit tests check actor attribution, denied requests, filtering and staff access.
 
 ### React build and browser workflow
 
@@ -452,6 +484,14 @@ This builds the frontend and runs Playwright against Django's test client using 
 
 
 
+
+## Production limitations
+
+- DRF stores token keys in the database. A valid token is shared across logins for one account. Logout revokes it for every client.
+- Throttles use per-process memory. Multiple workers do not share counters. Plan shared rate limiting and proxy configuration before deployment.
+- Audit records live in the application database and lack independent tamper protection. Requests rejected before the audited views may leave no application audit record.
+- Development uses `DEBUG=True` for local HTTP. Disable debug, restrict hosts, configure HTTPS and secure proxy forwarding, and verify backup restoration before deployment.
+- The automated checks do not establish production readiness or measure coverage percentage.
 
 ## Security Notice
 
