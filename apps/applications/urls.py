@@ -7,6 +7,7 @@ from .views import (
     ApplicationRotateSecretView,
     ApplicationSecretRetrieveView,
     ApplicationStatusView,
+    PermissionSecretListView,
 )
 
 urlpatterns = [
@@ -15,6 +16,11 @@ urlpatterns = [
         'permissions/',
         ApplicationPermissionView.as_view(),
         name='application-permissions',
+    ),
+    path(
+        'permissions/secrets/',
+        PermissionSecretListView.as_view(),
+        name='permission-secret-list',
     ),
     path(
         'permissions/<int:pk>/',

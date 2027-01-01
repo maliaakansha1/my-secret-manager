@@ -34,6 +34,25 @@ class ApplicationTests(VaultAPICase):
         self.assertEqual(response.status_code, 201)
         return response.data['data']['id']
 
+    def test_grant_choices_expose_only_id_name_and_owner_to_staff(self):
+        path = self.permissions + 'secrets/'
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'no-store')
+        self.assertEqual(
+            response.json(),
+            {
+                'success': True,
+                'count': 1,
+                'data': [{'id': self.secret_id, 'name': 'example', 'owner': 'owner'}],
+            },
+        )
+        self.authenticate(self.owner)
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.client.credentials()
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.assertEqual(self.service.get(path).status_code, 401)
+
     def test_registration_and_credential_storage(self):
         app = Application.objects.get(pk=self.app['id'])
         self.assertTrue(

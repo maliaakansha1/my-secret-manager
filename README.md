@@ -131,7 +131,7 @@ The system supports three types of actors.
 ### Administrator
 
 - Uses the same sign-in page as a normal user. Django staff accounts see the admin dashboard.
-- Sees only personal secrets in **My secrets**. Staff can grant an application access to another user's secret by ID without owner approval.
+- Sees only personal secrets in **My secrets**. The **Grant access** form lists secret IDs, names and owner usernames across accounts.
 - Registers external applications.
 - Grants and revokes application permissions.
 - Rotates application credentials.
@@ -180,6 +180,7 @@ Base URL: `http://127.0.0.1:8000`
 | GET | `/api/v1/applications/` | List applications |
 | POST | `/api/v1/applications/permissions/` | Grant permission |
 | GET | `/api/v1/applications/permissions/` | List permissions |
+| GET | `/api/v1/applications/permissions/secrets/` | Staff only. List secret IDs, names and owner usernames for the Grant access dropdown |
 | DELETE | `/api/v1/applications/permissions/{id}/` | Revoke permission |
 | POST | `/api/v1/applications/{id}/rotate-secret/` | Rotate client secret |
 | PATCH | `/api/v1/applications/{id}/status/` | Update application status |
@@ -239,6 +240,15 @@ System checks secret expiration
                 |
 Permitted secret is decrypted and returned
 ```
+
+### Grant access in the dashboard
+
+1. Sign in as staff and register the application under **Applications**. Save its client credentials securely.
+2. Open **Permissions → Grant access** and select the application.
+3. Choose a secret by ID, name and owner username. Check the owner carefully when names repeat.
+4. Select **Grant access**. To stop future reads, revoke the grant under **Permissions**.
+
+Opening the form requests the staff-only list and records `PERMISSION_SECRET_LIST` in the audit log. The list contains no plaintext values, ciphertext or descriptions. A grant lets the application retrieve the current value while the application is active and the secret is unexpired.
 
 ### External application example
 
@@ -468,7 +478,7 @@ Django discovers tests under `apps/` and creates a temporary PostgreSQL database
 
 - Accounts cover registration, login errors, logout, expiration and renewal, login and registration throttling, and staff documentation access.
 - Secrets cover CRUD, partial updates, encryption, owner isolation, history and expiry.
-- Applications cover registration, authentication, permission changes, inactive clients, expired secrets and credential rotation.
+- Applications cover registration, authentication, the staff-only dropdown and its exact response fields, permission changes, inactive clients, expired secrets and credential rotation.
 - Audit tests check actor attribution, denied requests, filtering and staff access.
 
 ### React build and browser workflow

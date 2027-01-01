@@ -361,6 +361,36 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/applications/permissions/secrets/:
+    get:
+      operationId: v1_applications_permissions_secrets_retrieve
+      summary: List secret IDs, names and owners for permission grants
+      tags:
+      - Applications
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/applications/secrets/{id}/retrieve/:
     get:
       operationId: v1_applications_secrets_retrieve_retrieve

@@ -91,7 +91,12 @@ test("user vault and administrator access management", async ({ page }) => {
   await click("I saved the credentials");
   await click("Permissions");
   await click("Grant access");
-  await fill("secret", id);
+  const selector = page.locator('select[name="secret"]');
+  await expect(selector).toHaveValue("");
+  await selector.selectOption({
+    label: `#${id} — DB_PASSWORD_RENAMED — Owner: ${username}`,
+  });
+  await expect(selector).toHaveValue(id);
   await page.locator("dialog form button").click();
   await expect(row).toContainText("DB_PASSWORD");
   expect(await retrieve()).toBe("Second-test");

@@ -172,10 +172,23 @@ export function Applications({ api, apps, create, refresh }) {
 }
 
 export function Permissions({ api, apps, permissions, refresh }) {
-  const [open, setOpen] = useState(false);
+  const [choices, setChoices] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const path = "applications/permissions/";
+  async function openGrant() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api(path + "secrets/");
+      setChoices(result.data);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
   const list = permissions.filter((p) =>
     [p.application_name, p.secret_name, "#" + p.secret]
       .join(" ")
@@ -202,11 +215,11 @@ export function Permissions({ api, apps, permissions, refresh }) {
         <h1>Permissions</h1>
         <button
           className="primary"
-          disabled={!apps.length}
-          onClick={() => setOpen(true)}
+          disabled={!apps.length || loading}
+          onClick={openGrant}
         >
           <Plus />
-          Grant access
+          {loading ? "Loading secrets…" : "Grant access"}
         </button>
       </header>
       <Filter
@@ -260,34 +273,46 @@ export function Permissions({ api, apps, permissions, refresh }) {
             : "Register an application before granting access."}
         </p>
       )}
-      {open && (
-        <Drawer title="Grant access" close={() => setOpen(false)}>
-          <Form
-            label="Grant access"
-            submit={async (data) => {
-              await api(path, "POST", data);
-              refresh();
-            }}
-          >
-            <label>
-              Application
-              <select name="application">
-                {apps.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
+      {choices && (
+        <Drawer title="Grant access" close={() => setChoices(null)}>
+          {choices.length === 0 ? (
+            <p>No secrets are available to grant access to.</p>
+          ) : (
+            <Form
+              label="Grant access"
+              submit={async (data) => {
+                await api(path, "POST", data);
+                refresh();
+              }}
+            >
+              <label>
+                Application
+                <select name="application">
+                  {apps.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Secret
+                <select name="secret" required defaultValue="">
+                  <option value="" disabled>
+                    Select a secret
                   </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Secret ID
-              <input name="secret" type="number" min="1" required />
-            </label>
-            <p className="note">
-              This allows the application to retrieve the selected secret. The
-              owner can find its ID in My secrets.
-            </p>
-          </Form>
+                  {choices.map((secret) => (
+                    <option key={secret.id} value={secret.id}>
+                      #{secret.id} — {secret.name} — Owner: {secret.owner}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="note">
+                This allows the application to retrieve the selected secret.
+              </p>
+            </Form>
+          )}
         </Drawer>
       )}
     </>

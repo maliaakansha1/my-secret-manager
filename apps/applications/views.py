@@ -72,6 +72,26 @@ class ApplicationListCreateView(AuditLogMixin, APIView):
         )
 
 
+class PermissionSecretListView(AuditLogMixin, APIView):
+    permission_classes = [IsAdminUser]
+    audit_resource = 'secret'
+    audit_actions = {'GET': 'PERMISSION_SECRET_LIST'}
+
+    @extend_schema(
+        tags=['Applications'],
+        summary='List secret IDs, names and owners for permission grants',
+        responses={200: dict, 401: dict, 403: dict},
+    )
+    def get(self, request):
+        rows = Secret.objects.order_by('name', 'id').values_list(
+            'id', 'name', 'owner__username'
+        )
+        data = [
+            {'id': pk, 'name': name, 'owner': username} for pk, name, username in rows
+        ]
+        return Response({'success': True, 'count': len(data), 'data': data})
+
+
 class ApplicationPermissionView(AuditLogMixin, APIView):
     audit_resource = 'permission'
 
